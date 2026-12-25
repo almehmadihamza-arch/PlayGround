@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#111820" />
+  <title>IMPACT // Crash Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="world" aria-label="3D crash test simulation"></canvas>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Impact Crash Lab"><span class="brand-mark">I<span></span></span><span class="brand-copy">IMPACT<small>CRASH LAB / 01</small></span></a>
+      <div class="session"><span class="live-dot"></span><span>SIMULATION LIVE</span><i></i><span>PROVING GROUND</span></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="slowBtn" title="Toggle slow motion">◷ <span>SLOW-MO</span></button>
+        <button class="icon-btn" id="repairBtn" title="Repair vehicle">＋ <span>REPAIR</span></button>
+        <button class="icon-btn" id="resetBtn" title="Reset vehicle">↻ <span>RESET</span></button>
+      </div>
+    </header>
+    <section class="vehicle-info">
+      <div class="eyebrow"><span class="eyebrow-line"></span> VEHICLE / <span id="vehicle-index">01</span></div>
+      <h1 id="vehicle-name">VOLT <em>RS</em></h1>
+      <div class="vehicle-sub" id="vehicle-sub">ELECTRIC SPORT SEDAN <span>·</span> 2024</div>
+      <div class="vehicle-switch"><button id="prevCar" aria-label="Previous vehicle">←</button><span id="vehicle-count">01 / 04</span><button id="nextCar" aria-label="Next vehicle">→</button></div>
+      <div class="damage-card"><div class="damage-head"><span>STRUCTURAL INTEGRITY</span><b id="integrity">100%</b></div><div class="damage-track"><i id="integrity-bar"></i></div><div class="damage-meta"><span id="damage-state">SYSTEMS NOMINAL</span><span class="impact-pulse" id="damage-dot"></span></div></div>
+    </section>
+    <section class="telemetry"><div class="telemetry-label">VEHICLE TELEMETRY <span>LIVE</span></div><div class="speed"><strong id="speed">000</strong><span>KM/H</span></div><div class="telemetry-bottom"><div><span class="small-label">GEAR</span><b id="gear">N</b></div><i></i><div><span class="small-label">G-FORCE</span><b id="gforce">0.0 <small>G</small></b></div><i></i><div><span class="small-label">DISTANCE</span><b id="distance">000 <small>M</small></b></div></div></section>
+    <div class="scene-label"><span class="scene-cross">+</span><div><b id="camera-name">CHASE CAMERA</b><small>DRAG TO ORBIT <span>·</span> PINCH TO ZOOM</small></div></div>
+    <nav class="camera-tabs" aria-label="Camera views"><button class="active" data-camera="chase">CHASE</button><button data-camera="hood">HOOD</button><button data-camera="interior">INTERIOR</button></nav>
+    <aside class="objective"><span class="objective-icon">◎</span><div><b>TEST ZONE 01</b><small>CONCRETE BARRIER / 250 M</small></div><span class="objective-arrow">↗</span></aside>
+    <div class="toast" id="toast"></div>
+    <div class="mobile-controls" aria-label="Driving controls">
+      <div class="steering"><button data-control="left" aria-label="Steer left">↶</button><button data-control="right" aria-label="Steer right">↷</button></div>
+      <div class="pedals"><button class="pedal reverse" data-control="brake"><span>▼</span><b>BRAKE</b></button><button class="pedal gas" data-control="gas"><span>▲</span><b>THROTTLE</b></button></div>
+    </div>
+    <div class="help-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE <span>·</span> <kbd>SPACE</kbd> HANDBRAKE</div>
+    <div id="loading"><span class="loader-ring"></span><b>INITIALIZING CRASH LAB</b><small>BUILDING TEST ENVIRONMENT</small></div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
