@@ -307,7 +307,7 @@ kbd { font-family: var(--font-mono); }
   .brand-sub { display: none; }
 
   #top-actions {
-    position: absolute; left: calc(9px + var(--pad-left)); right: calc(9px + var(--pad-right)); top: calc(65px + var(--pad-top));
+    position: absolute; left: calc(9px + var(--pad-left)); right: calc(9px + var(--pad-right)); top: calc(84px + var(--pad-top));
     margin: 0; gap: 5px; display: flex; align-items: stretch; pointer-events: auto;
   }
   .tool { flex: 1 1 0; min-width: 0; height: 51px; padding: 4px 2px 3px; flex-direction: column; justify-content: center; align-items: center; gap: 2px; border-radius: 11px; }
@@ -332,7 +332,7 @@ kbd { font-family: var(--font-mono); }
   .dmg-track { height: 3px; margin-top: 3px; }
 
   #vehicle-card {
-    top: calc(123px + var(--pad-top)); left: calc(10px + var(--pad-left)); max-width: 185px;
+    top: calc(143px + var(--pad-top)); left: calc(10px + var(--pad-left)); max-width: 185px;
     padding: 5px 10px 5px 8px; gap: 7px; border-radius: 10px; background: rgba(9, 13, 18, 0.52);
   }
   .vc-index { font-size: 28px; padding-right: 7px; }
@@ -340,7 +340,7 @@ kbd { font-family: var(--font-mono); }
   .vc-name { font-size: 19px; letter-spacing: 0.02em; max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
   .vc-pills { display: none; }
 
-  #event-toast { top: calc(164px + var(--pad-top)); min-width: 0; width: auto; max-width: 78vw; padding: 6px 11px 6px 0; gap: 8px; border-radius: 8px; }
+  #event-toast { top: calc(188px + var(--pad-top)); min-width: 0; width: auto; max-width: 78vw; padding: 6px 11px 6px 0; gap: 8px; border-radius: 8px; }
   .toast-copy b { font-size: 18px; }
   .toast-copy small { font-size: 6.5px; margin-bottom: 3px; }
   .toast-speed { font-size: 8px; }
@@ -362,7 +362,7 @@ kbd { font-family: var(--font-mono); }
   #coach { bottom: calc(132px + var(--pad-bottom)); font-size: 6.8px; letter-spacing: 0.08em; padding: 5px 10px; max-width: 92vw; white-space: normal; text-align: center; line-height: 1.5; }
   #desktop-keys { display: none; }
   #orbit-hint { display: none; }
-  #air-indicator { bottom: calc(166px + var(--pad-bottom)); font-size: 7.5px; padding: 5px 9px; }
+  #air-indicator { bottom: calc(176px + var(--pad-bottom)); font-size: 7.5px; padding: 5px 9px; }
 }
 
 @media (max-width: 380px) {
@@ -381,7 +381,7 @@ kbd { font-family: var(--font-mono); }
 
 @media (max-height: 520px) and (orientation: landscape) {
   #vehicle-card { display: none; }
-  #top-actions { top: calc(8px + var(--pad-top)); left: auto; right: calc(10px + var(--pad-right)); width: 50vw; }
+  #top-actions { top: calc(8px + var(--pad-top)); left: calc(182px + var(--pad-left)); right: calc(170px + var(--pad-right)); width: auto; }
   .tool { height: 40px; flex-direction: row; gap: 5px; }
   .tool > svg { width: 15px; height: 15px; }
   .tool-copy b { font-size: 11px; }
@@ -390,11 +390,22 @@ kbd { font-family: var(--font-mono); }
   .speed-digits { font-size: 36px; }
   #event-toast { top: calc(58px + var(--pad-top)); }
   #coach { bottom: calc(104px + var(--pad-bottom)); }
-  #air-indicator { bottom: calc(138px + var(--pad-bottom)); }
+  #air-indicator { bottom: calc(148px + var(--pad-bottom)); }
   .pedal.steer { width: 72px; height: 72px; }
   .pedal.gas { width: 84px; height: 84px; }
   .pedal.brake { width: 62px; height: 62px; }
   .pad { bottom: calc(10px + var(--pad-bottom)); }
+}
+
+/* Very short landscape phones: the wordmark yields its space to the tool row */
+@media (max-height: 420px) and (orientation: landscape) and (max-width: 720px) {
+  .brand-text { display: none; }
+  .brand { padding-top: 5px; }
+  #top-actions { left: calc(44px + var(--pad-left)); gap: 3px; }
+  .tool { flex-direction: column; gap: 1px; padding: 2px 2px; }
+  .tool > svg { width: 14px; height: 14px; }
+  .tool-copy { align-items: center; text-align: center; }
+  .tool-copy b { font-size: 9.5px; letter-spacing: 0.02em; }
 }
 
 /* ================= SLOW-MO STATE ================= */

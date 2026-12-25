@@ -1657,10 +1657,10 @@ export class CarVisual {
       d.roof = clamp(d.roof + amt * 0.85, 0, 1.2);
       const ws = this._glassByName('windshield'), rg = this._glassByName('rearGlass');
       if (amt > 0.12) {
-        if (ws) this._damageGlass(ws, amt * 0.7, info);
-        if (rg) this._damageGlass(rg, amt * 0.65, info);
-        for (const g of this.glassSide.left) this._damageGlass(g, amt * 0.5, info);
-        for (const g of this.glassSide.right) this._damageGlass(g, amt * 0.5, info);
+        if (ws) this._damageGlass(ws, amt * 0.92, info);
+        if (rg) this._damageGlass(rg, amt * 0.86, info);
+        for (const g of this.glassSide.left) this._damageGlass(g, amt * 0.84, info);
+        for (const g of this.glassSide.right) this._damageGlass(g, amt * 0.84, info);
       }
       if (amt > 0.25) {
         for (let i = 0; i < 4; i++) this._maybePopCap(i, info, amt * 0.95);

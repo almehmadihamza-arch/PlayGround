@@ -295,7 +295,7 @@ function collideAabb(v, box) {
   return true;
 }
 
-function collidePole(v, c) {
+function collidePole(v, c, dt = 0) {
   const s = v.spec;
   const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), rx = Math.cos(v.yaw), rz = -Math.sin(v.yaw);
   const hl = s.length * 0.5 * 0.97, hw = s.width * 0.5 * 0.98;
@@ -308,7 +308,7 @@ function collidePole(v, c) {
   if (dist > r) return false;
 
   let nx, nz, depth;
-  const px = v.x + rx * cr + fx * cf, pz = v.z + rz * cr + fz * cf;
+  let px = v.x + rx * cr + fx * cf, pz = v.z + rz * cr + fz * cf;
   if (dist > 1e-4) {
     nx = -(rx * dr + fx * df) / dist;
     nz = -(rz * dr + fz * df) / dist;
@@ -324,13 +324,57 @@ function collidePole(v, c) {
       nx = fx * sg; nz = fz * sg; depth = penF + r + 0.02;
     }
   }
+
+  // Swept glance: at speed a pole can slip past the front corner and already be
+  // beside the car by the time the substep lands. There the pure-lateral normal
+  // carries no closing speed, so a shallow side clip would otherwise silently
+  // shove the car sideways instead of crumpling the door. Rewind the substep to
+  // the first-touch geometry and use that normal / contact point for the hit.
+  if (dt > 0 && dist > 1e-4) {
+    const vnNow = v.vx * nx + v.vz * nz;
+    if (vnNow > -0.5) {
+      const vLr = v.vx * rx + v.vz * rz, vLf = v.vx * fx + v.vz * fz;
+      const gapAt = (tau) => {
+        const lr2 = lr + vLr * tau, lf2 = lf + vLf * tau;
+        const cr2 = clamp(lr2, -hw, hw), cf2 = clamp(lf2, -hl, hl);
+        const dr2 = lr2 - cr2, df2 = lf2 - cf2;
+        return { g: Math.hypot(dr2, df2) - r, cr2, cf2, dr2, df2 };
+      };
+      let tauIn = 0, tauOut = -1;
+      const N = 8;
+      for (let k = 1; k <= N; k++) {
+        const tau = dt * k / N;
+        if (gapAt(tau).g > 0) { tauOut = tau; tauIn = dt * (k - 1) / N; break; }
+      }
+      if (tauOut > 0) {
+        let lo = tauIn, hi = tauOut;
+        for (let i = 0; i < 6; i++) {
+          const mid = (lo + hi) * 0.5;
+          if (gapAt(mid).g > 0) hi = mid; else lo = mid;
+        }
+        const cc = gapAt(hi);
+        const dS = Math.hypot(cc.dr2, cc.df2);
+        if (dS > 1e-4) {
+          const sxn = -(rx * cc.dr2 + fx * cc.df2) / dS;
+          const szn = -(rz * cc.dr2 + fz * cc.df2) / dS;
+          const vnS = v.vx * sxn + v.vz * szn;
+          if (vnS < vnNow - 0.05) {
+            nx = sxn; nz = szn;
+            px = v.x + rx * cc.cr2 + fx * cc.cf2;
+            pz = v.z + rz * cc.cr2 + fz * cc.cf2;
+          }
+        }
+      }
+    }
+  }
+
   resolveContact(v, nx, nz, depth, px, pz, c.kind, c.kind === 'pole' ? 'pole' : c.kind, fx, fz, rx, rz);
   return true;
 }
 
 const _fxDir = new THREE.Vector3();
 
-function collideVehicle(v) {
+function collideVehicle(v, dt = 0) {
   for (let pass = 0; pass < 2; pass++) {
     let any = false;
     for (let i = 0; i < AABB_COLLIDERS.length; i++) {
@@ -341,9 +385,9 @@ function collideVehicle(v) {
     for (let i = 0; i < POLE_COLLIDERS.length; i++) {
       const c = POLE_COLLIDERS[i];
       const dx = v.x - c.x, dz = v.z - c.z;
-      const rr = c.r + 2.95;
+      const rr = c.r + 2.95 + Math.hypot(v.vx, v.vz) * dt;
       if (dx * dx + dz * dz > rr * rr) continue;
-      if (collidePole(v, c)) any = true;
+      if (collidePole(v, c, dt)) any = true;
     }
     if (!any) break;
   }
@@ -412,6 +456,13 @@ function handleCrash(v, info) {
 function triggerRollover(v, dir, mode) {
   if (v.rollover) return;
   const dz = (mode === 'roof' ? Math.PI : Math.PI * 0.5) * (dir >= 0 ? 1 : -1);
+  // Tipping onto the flank loads the roof rail and pillars before the shell settles
+  if (mode === 'side') {
+    v.car.applyImpact({
+      zone: 'roof', amount: 0.78, kind: 'ground', speed: Math.hypot(v.vx, v.vz),
+      carVel: { x: v.vx, y: 0, z: v.vz },
+    });
+  }
   v.rollover = { t: 0, dur: mode === 'roof' ? 1.05 : 1.25, z: dz, x: mode === 'roof' ? -0.06 : 0, rest: false };
   v.tumbleZ = 0; v.tumbleX = 0;
   v.yawRate *= 0.3;
@@ -617,7 +668,7 @@ function stepVehicle(v, ctrl, dt) {
   }
 
   // ---- collisions ----
-  collideVehicle(v);
+  collideVehicle(v, dt);
   applyWorldBounds(v);
 
   // ---- cached outputs for HUD / visuals ----
@@ -938,7 +989,13 @@ function coachPoke() {
 }
 
 function applySpecUI(spec, animate) {
-  els.vehLabel.textContent = spec.label;
+  const long = els.vehLabel.querySelector('.lbl-long'), short = els.vehLabel.querySelector('.lbl-short');
+  if (long && short) {
+    long.textContent = spec.label;
+    short.textContent = spec.label.replace(/\s*SEDAN$/, '');
+  } else {
+    els.vehLabel.textContent = spec.label;
+  }
   els.vehTag.textContent = spec.tag;
   const fill = () => {
     els.vcIndex.textContent = spec.uiIndex;
@@ -1192,7 +1249,7 @@ function bindControls() {
   window.addEventListener('blur', clearAll);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) clearAll();
-    lastTime = performance.now();
+    clockLast = performance.now();
   });
 }
 
