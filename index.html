@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1" />
+  <meta name="theme-color" content="#0b0e13" />
+  <title>APEX Crash Lab — Soft-Body Proving Ground</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b0e13'/%3E%3Cpath d='M14 50 30 12h8l14 38h-8l-3-9H25l-3 9zm13-16h9l-4.5-13z' fill='%23e8ff3d'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/" } }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="3D soft-body car crash proving ground"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div id="loading">
+      <div class="load-mark"><span>A</span></div>
+      <div class="load-title">APEX CRASH LAB</div>
+      <div class="load-sub">CALIBRATING SOFT-BODY SOLVER</div>
+      <div class="load-bar"><i id="load-fill"></i></div>
+    </div>
+
+    <header id="hud-top">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div class="brand-copy">
+          <strong>APEX <em>CRASH LAB</em></strong>
+          <span>PROVING GROUND · 07</span>
+        </div>
+        <button id="btn-audio" class="icon-mini" title="Toggle sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-8v2.1a6.5 6.5 0 0 1 0 11.8V20a8.5 8.5 0 0 0 0-16z"/></svg>
+        </button>
+      </div>
+
+      <section class="speedo" aria-label="Speedometer">
+        <div class="speed-main">
+          <div class="speed-digits" id="speed">000</div>
+          <div class="speed-unit"><b>KM/H</b><span id="gear">N</span></div>
+        </div>
+        <div class="speed-rule"></div>
+        <div class="rig-info">
+          <div class="rig-name"><span id="rig-year">1996</span> <b id="rig-name">SENATOR</b></div>
+          <div class="integrity"><i id="integrity-fill"></i></div>
+          <div class="rig-meta"><span>INTEGRITY <b id="integrity-val">100</b>%</span><span id="fps">60 FPS</span></div>
+        </div>
+      </section>
+
+      <nav class="toolbar" aria-label="Proving ground tools">
+        <button class="tool" data-action="repair" title="Instant Repair (R)">
+          <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 5.9L3 18l3 3 5.8-5.7a4.5 4.5 0 0 0 5.9-6L14.8 12l-2.8-2.8 2.7-2.9z"/></svg>
+          <span>REPAIR</span>
+        </button>
+        <button class="tool" data-action="slow" title="Slow Motion (T)">
+          <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7V3zm1 4h-2v6l4.8 2.9 1-1.7-3.8-2.2V7z"/></svg>
+          <span>SLOW-MO</span>
+        </button>
+        <button class="tool" data-action="camera" title="Camera Views (C)">
+          <svg viewBox="0 0 24 24"><path d="M3 6h11a2 2 0 0 1 2 2v1.5l5-3v11l-5-3V16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v8h11V8H3z"/></svg>
+          <span id="cam-label">CHASE</span>
+        </button>
+        <button class="tool" data-action="vehicle" title="Vehicle Switcher (V)">
+          <svg viewBox="0 0 24 24"><path d="M5 11l1.6-4.5A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4h-2v2h-2v-2H7v2H5v-2H3v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.5H8.4L7.2 11zM6.5 14.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zm11 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/></svg>
+          <span id="veh-label">'96 SEDAN</span>
+        </button>
+        <button class="tool" data-action="reset" title="Reset Run (X)">
+          <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+          <span>RESET</span>
+        </button>
+      </nav>
+    </header>
+
+    <div id="test-strip">
+      <span class="live-dot"></span>
+      <span id="test-label">CRASH TEST 01</span>
+      <i></i>
+      <span id="test-readout">0.0 G · READY</span>
+    </div>
+
+    <div id="hint">
+      <span class="hint-drag"><b>DRAG</b> ORBIT</span>
+      <span><b>SCROLL / PINCH</b> ZOOM</span>
+      <span class="hint-keys"><b>W A S D</b> DRIVE · <b>SPACE</b> HANDBRAKE</span>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <div class="touch-zone left" aria-label="Steering">
+      <button class="touch-btn steer" id="btn-left" aria-label="Steer left">
+        <svg viewBox="0 0 24 24"><path d="M15.4 4.6 8 12l7.4 7.4 1.6-1.6L11.2 12 17 6.2z"/></svg>
+      </button>
+      <button class="touch-btn steer" id="btn-right" aria-label="Steer right">
+        <svg viewBox="0 0 24 24"><path d="M8.6 4.6 16 12l-7.4 7.4L7 17.8 12.8 12 7 6.2z"/></svg>
+      </button>
+    </div>
+
+    <div class="touch-zone right" aria-label="Throttle and brake">
+      <button class="touch-btn brake" id="btn-brake" aria-label="Brake and reverse">
+        <span class="pedal-label">BRAKE<small>REVERSE</small></span>
+      </button>
+      <button class="touch-btn gas" id="btn-gas" aria-label="Accelerate">
+        <span class="pedal-label">GAS</span>
+      </button>
+    </div>
+
+    <div id="fatal" hidden></div>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
