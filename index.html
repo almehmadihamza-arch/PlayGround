@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#10151b" />
+  <title>CRUMPLE LAB — Soft-Body Crash Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310151b'/%3E%3Cpath d='M6 22 11 10l5 7 5-9 5 14Z' fill='%23ff5a1f'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gl" aria-label="Soft-body car crash proving ground"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+    <div id="flash" aria-hidden="true"></div>
+
+    <!-- ============ TOP HUD ============ -->
+    <header id="hud-top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">CRUMPLE<span>LAB</span></div>
+          <div class="brand-sub">SOFT-BODY PROVING GROUND <b>·</b> BAY 04</div>
+        </div>
+      </div>
+
+      <nav id="top-actions" aria-label="Proving ground tools">
+        <button class="tool" id="btnRepair" type="button" aria-label="Instant repair (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6.2a4.5 4.5 0 0 0-5.7 5.7L3.4 17.4a1.6 1.6 0 0 0 2.3 2.3l5.5-5.5a4.5 4.5 0 0 0 5.7-5.7l-2.7 2.7-2.3-.6-.6-2.3 2.7-2.7.6.6Z"/></svg>
+          <span class="tool-copy"><small>R</small><b>INSTANT REPAIR</b></span>
+        </button>
+        <button class="tool" id="btnSlow" type="button" aria-label="Toggle slow motion (T)" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 10h7V3l-2.6 2.6A8.96 8.96 0 0 0 12 3Zm-1 5v5l4.2 2.5.8-1.3-3.5-2.1V8H11Z"/></svg>
+          <span class="tool-copy"><small>T</small><b>SLOW-MO</b></span>
+          <span class="tool-led" aria-hidden="true"></span>
+        </button>
+        <button class="tool" id="btnCamera" type="button" aria-label="Change camera view (C)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h2.2l1.1-1.6h6.4L16.3 5h2.2A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9Zm9 2.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm0 1.8a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>
+          <span class="tool-copy"><small>C · CAMERA</small><b id="camLabel">CHASE</b></span>
+        </button>
+        <button class="tool" id="btnVehicle" type="button" aria-label="Switch vehicle (V)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11.2 6.7 6.6A2.2 2.2 0 0 1 8.8 5h6.4a2.2 2.2 0 0 1 2.1 1.6L19 11.2V18a1 1 0 0 1-1 1h-1.4a1 1 0 0 1-1-1v-1H8.4v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-6.8Zm2.1-.7h9.8l-1.2-3.2a.6.6 0 0 0-.6-.4H8.9a.6.6 0 0 0-.6.4L7.1 10.5ZM7.4 13a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm9.2 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z"/></svg>
+          <span class="tool-copy"><small>V · VEHICLE</small><b id="vehLabel">2006 · 00s SEDAN</b></span>
+        </button>
+        <button class="tool" id="btnReset" type="button" aria-label="Reset vehicle to start (X)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 0 1 6.7 5H21l-3.8 4.2L13.4 10h2.1a4 4 0 1 0 .4 3.2h2.05A6.05 6.05 0 0 1 12 19a7 7 0 1 1 0-14Z"/></svg>
+          <span class="tool-copy"><small>X</small><b>RESET</b></span>
+        </button>
+      </nav>
+
+      <section id="speedo" aria-label="Speedometer">
+        <div class="speed-left">
+          <div class="speed-digits" id="speedVal">000</div>
+          <div class="speed-unit">KM/H</div>
+        </div>
+        <div class="speed-right">
+          <div class="gear-row">
+            <span class="gear" id="gearVal">D</span>
+            <span class="veh-tag" id="vehTag">2000s SEDAN</span>
+          </div>
+          <div class="speed-track"><i id="speedBar"></i></div>
+          <div class="dmg-row">
+            <span class="dmg-label">STRUCTURE</span>
+            <span class="dmg-val" id="dmgVal">100%</span>
+          </div>
+          <div class="dmg-track"><i id="dmgBar"></i></div>
+        </div>
+      </section>
+    </header>
+
+    <!-- ============ VEHICLE SPEC CARD ============ -->
+    <aside id="vehicle-card" aria-live="polite">
+      <div class="vc-index" id="vcIndex">02</div>
+      <div class="vc-main">
+        <div class="vc-kicker">FACTORY STOCK <span>·</span> <span id="vcYear">2006</span></div>
+        <div class="vc-name" id="vcName">MERIDIAN 240</div>
+        <div class="vc-pills">
+          <span class="pill hot" id="vcClass">2000s SEDAN</span>
+          <span class="pill">STEEL WHEELS</span>
+          <span class="pill">SILVER HUBCAPS</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============ FEEDBACK ============ -->
+    <div id="event-toast" role="status" aria-live="polite">
+      <span class="toast-bar"></span>
+      <div class="toast-copy">
+        <small id="toastKicker">IMPACT REGISTERED</small>
+        <b id="toastText">HOOD BUCKLED</b>
+      </div>
+      <span class="toast-speed" id="toastSpeed"></span>
+    </div>
+
+    <div id="air-indicator"><i></i><span>AIRBORNE</span></div>
+
+    <div id="coach">
+      <span class="coach-dot"></span>
+      <span id="coachText">DRAG TO ORBIT <b>·</b> PINCH TO ZOOM <b>·</b> FIND THE TEST WALL AHEAD</span>
+    </div>
+
+    <div id="desktop-keys" aria-hidden="true">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE</span>
+      <span><kbd>SPACE</kbd> HANDBRAKE</span>
+      <span><kbd>R</kbd> REPAIR</span>
+      <span><kbd>T</kbd> SLOW-MO</span>
+      <span><kbd>C</kbd> CAMERA</span>
+      <span><kbd>V</kbd> CAR</span>
+      <span><kbd>X</kbd> RESET</span>
+    </div>
+
+    <!-- ============ TOUCH CONTROLS ============ -->
+    <div id="touch-controls" aria-label="Driving controls">
+      <div class="pad pad-steer">
+        <button class="pedal steer" id="btnLeft" type="button" aria-label="Steer left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 4.6 8 12l7.4 7.4 1.9-1.9L11.8 12l5.5-5.5-1.9-1.9Z"/></svg>
+          <span>LEFT</span><kbd>A</kbd>
+        </button>
+        <button class="pedal steer" id="btnRight" type="button" aria-label="Steer right">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.6 4.6 7.4 7.4-7.4 7.4-1.9-1.9L12.2 12 6.7 6.5l1.9-1.9Z"/></svg>
+          <span>RIGHT</span><kbd>D</kbd>
+        </button>
+      </div>
+      <div class="pad pad-drive">
+        <button class="pedal brake" id="btnBrake" type="button" aria-label="Brake and reverse">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4.5 12 12 20l1.8-1.8-4.7-5.3h10.4v-2.4H9.1l4.7-4.7L12 4Z"/></svg>
+          <span>BRAKE<em>/ REV</em></span><kbd>S</kbd>
+        </button>
+        <button class="pedal gas" id="btnGas" type="button" aria-label="Accelerate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 5.2 12h4.1v7.5h5.4V12h4.1L12 4.5Z"/></svg>
+          <span>GAS</span><kbd>W</kbd>
+        </button>
+      </div>
+    </div>
+
+    <div id="orbit-hint" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.3 4H3.5L7 5.2 10.5 9H8.1A5 5 0 1 0 12 7V5Z"/><path d="M11 8h2v4h3v2h-5V8Z"/></svg>
+      <span>360° ORBIT · PINCH ZOOM</span>
+    </div>
+
+    <div id="boot">
+      <div class="boot-inner">
+        <div class="boot-kicker">CRUMPLE LAB // BAY 04</div>
+        <div class="boot-title">SPOOLING SOFT-BODY SOLVER</div>
+        <div class="boot-bar"><i></i></div>
+        <div class="boot-meta">DEFORMABLE SHELLS · SUSPENSION · GLASS · HUBCAPS</div>
+      </div>
+    </div>
+    <div id="fatal" hidden></div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
