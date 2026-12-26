@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#58b8ff">
+<title>CRASH LAB — Soft-Body 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101822'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='900' font-size='34' fill='%23ffd327' text-anchor='middle'%3ECL%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="world" aria-label="3D soft-body car crash simulator"></canvas>
+  <div id="speedvignette"></div>
+  <div id="hud">
+
+    <header id="top">
+      <div class="brand glass">
+        <div class="brand-mark"><span>C</span><i></i><span>L</span></div>
+        <div class="brand-text">
+          <b>CRASH LAB</b>
+          <small>SOFT-BODY 3D</small>
+        </div>
+      </div>
+
+      <nav id="mapTabs" class="tabs glass" aria-label="Maps">
+        <span class="tabs-label">MAP</span>
+        <button data-map="grid" class="active" title="Gridmap v2">
+          <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16M8 4v16M16 4v16M4 8h16M4 16h16"/></svg>
+          <span>GRIDMAP V2</span>
+        </button>
+        <button data-map="canyon" title="Red Canyon Highway">
+          <svg viewBox="0 0 24 24"><path d="M3 20 8 5h8l5 15M7 20l3-11h4l3 11M2 20h20M12 6v-3"/></svg>
+          <span>CANYON HWY</span>
+        </button>
+        <button data-map="city" title="City">
+          <svg viewBox="0 0 24 24"><path d="M3 21V9l5-2v14M8 21V4l7-2v19M15 21V10l6 2v9M2 21h20M11 7h1M11 11h1M11 15h1M18 15h1"/></svg>
+          <span>CITY</span>
+        </button>
+      </nav>
+
+      <nav id="carTabs" class="tabs glass" aria-label="Cars">
+        <span class="tabs-label">CAR</span>
+        <button data-car="classic" class="active" title="1990s Classic Sedan">1990s Classic</button>
+        <button data-car="modern" title="2004 Modern Sedan">2004 Modern</button>
+        <button data-car="muscle" title="Modern V8 Muscle Sedan">V8 Muscle</button>
+        <button data-car="hyper" title="Mid-Engine Hypercar">Hypercar</button>
+      </nav>
+    </header>
+
+    <aside id="stats" class="glass">
+      <div class="speed-row">
+        <div class="speed"><span id="speedVal">0</span><small>KM/H</small></div>
+        <div class="gear" id="gearVal">P</div>
+      </div>
+      <div class="car-line"><b id="carName">1990s Classic Sedan</b><span id="physTag">60 HZ</span></div>
+      <div class="meter-row">
+        <span>DAMAGE</span><span id="damageVal">0%</span>
+      </div>
+      <div class="meter"><i id="damageBar"></i></div>
+      <div class="score-row">
+        <div><small>CRASH SCORE</small><b id="scoreVal">0</b></div>
+        <div class="best"><small>BEST HIT</small><b id="bestVal">0</b></div>
+      </div>
+    </aside>
+
+    <div id="utility">
+      <button id="btnSlow" class="util glass" title="Toggle slow motion (T)">
+        <svg viewBox="0 0 24 24"><path d="M12 7a8 8 0 1 1-7.4 5M12 3v4M8 3h8M12 11v5l3 2"/></svg>
+        <span>SLOW-MO</span>
+      </button>
+      <button id="btnRepair" class="util glass" title="Instant repair & reset (R)">
+        <svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2l-2.5 2.5-2.2-.5-.5-2.2z"/></svg>
+        <span>REPAIR</span>
+      </button>
+      <button id="btnCam" class="util glass" title="Recenter camera (C)">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+        <span>CAMERA</span>
+      </button>
+    </div>
+
+    <div id="driftTag" class="glass">SLOW MOTION <b>0.3×</b></div>
+    <div id="toast"></div>
+    <div id="floatLayer"></div>
+    <div id="centerTag"></div>
+
+    <div id="steerCluster">
+      <button id="btnLeft" class="pad glass" title="Steer left">
+        <svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg>
+        <span>LEFT</span>
+      </button>
+      <button id="btnRight" class="pad glass" title="Steer right">
+        <svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>
+        <span>RIGHT</span>
+      </button>
+    </div>
+
+    <div id="pedalCluster">
+      <button id="btnHand" class="pedal hand glass" title="Handbrake (Space)">
+        <svg viewBox="0 0 24 24"><path d="M6 18V7a3 3 0 0 1 6 0v4M6 13h6M15 7h4l-2 5h2a3 3 0 1 1-2.8 4"/></svg>
+        <span>HANDBRAKE</span>
+      </button>
+      <button id="btnBrake" class="pedal brake glass" title="Brake / reverse (S)">
+        <svg viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></svg>
+        <span>BRAKE <small>/ REV</small></span>
+      </button>
+      <button id="btnGas" class="pedal gas glass" title="Gas (W)">
+        <svg viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></svg>
+        <span>GAS</span>
+      </button>
+    </div>
+
+    <div id="hint" class="glass">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE</span>
+      <span><kbd>SPACE</kbd> HANDBRAKE</span>
+      <span><kbd>DRAG</kbd> 360° CAMERA</span>
+      <span><kbd>T</kbd> SLOW-MO</span>
+      <span><kbd>R</kbd> REPAIR</span>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
